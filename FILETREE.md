@@ -2,7 +2,7 @@
 ass-reconnect/
 ├── .gitignore              # Local build and test output exclusions
 ├── README.md               # Policy, limitations, installation and rollback
-├── SESSION.md              # Validation and next boot check
+├── SESSION.md              # Validation and deployment history
 ├── FILETREE.md             # Project inventory
 ├── LICENSE                 # MIT license
 ├── PKGBUILD                # Arch package recipe with source checksums
@@ -15,5 +15,5 @@ ass-reconnect/
     ├── build-01.log        # First build receipt
     ├── build-02.log        # Candidate build receipt
     ├── ass-reconnect-0.1.0-1-any.pkg.tar.zst  # Original build
-    └── ass-reconnect-0.1.1-1-any.pkg.tar.zst  # Current package
+    └── ass-reconnect-0.1.1-1-any.pkg.tar.zst  # First local build of 0.1.1
 ```

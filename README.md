@@ -6,11 +6,38 @@ The first login records the current set. On later starts the first retry is due 
 
 BlueZ and systemd-logind provide state via the system bus. The service pauses updates during announced shutdown and sleep. It stores hashed adapter and device identifiers in the user state directory with mode 0600 and logs counts and error classes. Connection is measured by BlueZ Connected. Audio routing, codec selection and the active sound output are separate.
 
-## Build and deployment
+## Install on Arch Linux or CachyOS
 
-On Arch or CachyOS run `makepkg --cleanbuild --check` in a clean checkout. The package supplies `/usr/lib/ass-reconnect/reconnect.py` and `/usr/lib/systemd/user/ass-reconnect.service`. Enable it per user with `systemctl --user enable --now ass-reconnect.service` after installation. No package holds are needed.
+Review [the AUR recipe](https://aur.archlinux.org/packages/ass-reconnect) and install it with your preferred helper, or build as a normal user with `base-devel` and Git installed.
 
-The development machine uses a user-local copy under `~/.local/bin/ass-reconnect/` with a matching ExecStart path. To switch to the distribution package, disable the user-local unit first with `systemctl --user disable --now ass-reconnect.service`. After installing the package run `systemctl --user daemon-reload`, confirm `systemctl --user show -p FragmentPath ass-reconnect.service` points at `/usr/lib/systemd/user/`, then enable it again. Keep only one instance.
+```sh
+git clone https://aur.archlinux.org/ass-reconnect.git
+cd ass-reconnect
+makepkg -si
+```
+
+Enable it for your desktop account. This requires a graphical session that starts `graphical-session.target`, an active Bluetooth service and a powered adapter.
+
+```sh
+systemctl --user daemon-reload
+systemctl --user enable --now ass-reconnect.service
+systemctl --user show -p FragmentPath -p ActiveState ass-reconnect.service
+```
+
+Connect a paired, trusted device once and leave it connected at shutdown. The next graphical login will try to restore it. Installation does not change system Bluetooth settings or enable the unit automatically.
+
+### Moving from the original user-local build
+
+After installing the package, check `systemctl --user show -p FragmentPath ass-reconnect.service`. A user-local unit takes priority over the packaged unit. If you used the original linked development unit, run `systemctl --user disable --now ass-reconnect.service` and then `systemctl --user daemon-reload`. Confirm the fragment now points to `/usr/lib/systemd/user/ass-reconnect.service` before enabling it again. Keep any custom unit file backed up if it needs to be moved aside. Both versions use the same saved device list.
+
+## Tests
+
+```sh
+python3 -B -m unittest -v test_reconnect
+dbus-run-session -- python3 -B test_bus.py
+```
+
+The integration fixture simulates a failed connection and successful retry on a private bus. It does not call the system Bluetooth service.
 
 ## Verify and roll back
 
