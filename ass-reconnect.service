@@ -1,0 +1,18 @@
+[Unit]
+Description=Restore connected trusted Bluetooth devices at desktop login
+PartOf=graphical-session.target
+After=wireplumber.service
+
+[Service]
+Type=exec
+ExecStart=/usr/bin/python3 -I -B /usr/lib/ass-reconnect/reconnect.py
+StateDirectory=ass-reconnect
+StateDirectoryMode=0700
+UMask=0077
+Restart=on-failure
+RestartSec=10
+NoNewPrivileges=yes
+RestrictAddressFamilies=AF_UNIX
+
+[Install]
+WantedBy=graphical-session.target

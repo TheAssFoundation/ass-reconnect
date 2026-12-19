@@ -1,0 +1,5 @@
+/dist-local/
+/src/
+/pkg/
+/__pycache__/
+/*.pkg.tar.*
