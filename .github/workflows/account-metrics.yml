@@ -23,7 +23,7 @@ jobs:
           base: header, activity, community, repositories
           config_timezone: America/Detroit
           output_action: none
-          use_prebuilt_image: 'no'
+          use_prebuilt_image: 'yes'
       - id: card
         name: Check the rendered account card
         run: |
