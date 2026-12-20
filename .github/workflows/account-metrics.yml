@@ -1,0 +1,65 @@
+name: Public account metrics
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '23 10 * * *'
+permissions: {}
+concurrency: public-account-metrics
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    permissions:
+      contents: read
+    outputs:
+      card: ${{ steps.card.outputs.svg }}
+    steps:
+      - name: Metrics embed
+        uses: lowlighter/metrics@65836723097537a54cd8eb90f61839426b4266b6 # v3.34
+        with:
+          token: ${{ github.token }}
+          user: TheAssFoundation
+          filename: metrics.svg
+          base: header, activity, community, repositories
+          config_timezone: America/Detroit
+          output_action: none
+          use_prebuilt_image: 'no'
+      - id: card
+        name: Check the rendered account card
+        run: |
+          python3 - <<'PY'
+          import base64, os, pathlib, xml.etree.ElementTree as ET
+          svg = pathlib.Path('/metrics_renders/metrics.svg').read_bytes()
+          root = ET.fromstring(svg)
+          assert root.tag == '{http://www.w3.org/2000/svg}svg'
+          text = ' '.join(root.itertext()).lower()
+          assert 'theassfoundation' in text and 'repositories' in text
+          assert 5000 < len(svg) < 95000
+          with open(os.environ['GITHUB_OUTPUT'], 'a') as out:
+              print('svg=' + base64.b64encode(svg).decode(), file=out)
+          PY
+  publish:
+    needs: render
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    permissions:
+      contents: write
+    steps:
+      - name: Update just the shared SVG on the metrics branch
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CARD: ${{ needs.render.outputs.card }}
+        run: |
+          python3 - <<'PY'
+          import base64, json, os, subprocess
+          card = os.environ['CARD']
+          svg = base64.b64decode(card, validate=True)
+          assert svg and b'<svg' in svg and b'<script' not in svg.lower()
+          url = 'repos/TheAssFoundation/ass-reconnect/contents/'
+          files = json.loads(subprocess.check_output(['gh', 'api', url + '?ref=metrics']))
+          change = dict(message='Refresh public account metrics', content=card, branch='metrics')
+          for f in files:
+              if f['name'] == 'metrics.svg':
+                  change['sha'] = f['sha']
+          subprocess.run(['gh', 'api', '-X', 'PUT', url + 'metrics.svg', '--input', '-', '--silent'], input=json.dumps(change).encode(), check=True)
+          PY
