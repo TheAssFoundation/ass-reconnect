@@ -33,7 +33,12 @@ jobs:
           root = ET.fromstring(svg)
           assert root.tag == '{http://www.w3.org/2000/svg}svg'
           text = ' '.join(root.itertext()).lower()
-          assert 'theassfoundation' in text and 'repositories' in text
+          import json, urllib.request
+          with urllib.request.urlopen('https://api.github.com/users/TheAssFoundation', timeout=20) as response:
+              user = json.load(response)
+          assert user['id'] == 356856693
+          assert (user['name'] or user['login']).lower() in text, 'Unexpected account header'
+          assert 'repositories' in text and 'joined github' in text, 'Missing public metrics'
           packed = gzip.compress(svg, mtime=0)
           print('SVG bytes', len(svg), 'compressed', len(packed))
           assert 5000 < len(svg) < 1000000 and len(packed) < 360000
