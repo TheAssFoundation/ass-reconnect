@@ -42,3 +42,7 @@ The integration fixture simulates a failed connection and successful retry on a 
 ## Verify and roll back
 
 Leave a connected trusted peripheral powered on across a normal restart. After graphical login, check `journalctl --user -b -u ass-reconnect.service -o cat` for the remembered count and the connection result. Verify playback or input with the actual peripheral and verify a deliberate disconnect sticks. A connection already present on startup produces no outbound attempt. To stop and disable the service use `systemctl --user disable --now ass-reconnect.service`. This leaves the pairing and state intact.
+
+## GitHub metrics
+
+[![TheAssFoundation GitHub metrics](https://raw.githubusercontent.com/TheAssFoundation/ass-reconnect/refs/heads/metrics/metrics.svg)](https://github.com/TheAssFoundation)
