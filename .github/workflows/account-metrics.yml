@@ -18,7 +18,7 @@ jobs:
           token: ${{ github.token }}
           user: TheAssFoundation
           filename: metrics.svg
-          base: header, activity, community, repositories
+          base: header, activity, community
           config_timezone: America/Detroit
           output_action: none
           use_prebuilt_image: 'yes'
@@ -36,12 +36,32 @@ jobs:
               user = json.load(response)
           assert user['id'] == 356856693
           assert (user['name'] or user['login']).lower() in text, 'Unexpected account header'
-          assert 'repositories' in text and 'joined github' in text, 'Missing public metrics'
+          assert 'joined github' in text and 'commits' in text, 'Missing public metrics'
+          # GitHub Actions limits the GraphQL repository list to this repo.
+          # Fetch public totals separately and reject truncated results.
+          repos = []
+          for page in range(1, user['public_repos'] // 100 + 2):
+              url = f"https://api.github.com/users/TheAssFoundation/repos?type=owner&per_page=100&page={page}"
+              with urllib.request.urlopen(url, timeout=20) as response:
+                  repos.extend(json.load(response))
+          count = user['public_repos']
+          assert count == len(repos) == len({r['id'] for r in repos}) and count > 0
+          assert all(r['owner']['id'] == user['id'] and not r['private'] for r in repos)
+          stars = sum(r['stargazers_count'] for r in repos)
+          forks = sum(r['forks_count'] for r in repos)
+          height = int(root.attrib['height'])
+          assert 'viewBox' not in root.attrib and svg.rstrip().endswith(b'</svg>')
+          footer = (f'<text x="16" y="{height+20}" font-family="sans-serif" font-size="14" font-weight="600" '
+                    f'fill="#4493db">{count} public repositories · {stars} stars · {forks} forks</text></svg>')
+          svg = svg.replace(f'height="{height}"'.encode(), f'height="{height+34}"'.encode(), 1)
+          svg = svg.rsplit(b'</svg>', 1)[0] + footer.encode()
+          assert int(ET.fromstring(svg).attrib['height']) == height+34
+          pathlib.Path('metrics.svg').write_bytes(svg)
           assert 5000 < len(svg) < 1000000
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: metrics-card
-          path: /metrics_renders/metrics.svg
+          path: metrics.svg
           if-no-files-found: error
           retention-days: 1
   publish:
