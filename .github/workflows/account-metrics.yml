@@ -28,15 +28,17 @@ jobs:
         name: Check the rendered account card
         run: |
           python3 - <<'PY'
-          import base64, os, pathlib, xml.etree.ElementTree as ET
+          import base64, gzip, os, pathlib, xml.etree.ElementTree as ET
           svg = pathlib.Path('/metrics_renders/metrics.svg').read_bytes()
           root = ET.fromstring(svg)
           assert root.tag == '{http://www.w3.org/2000/svg}svg'
           text = ' '.join(root.itertext()).lower()
           assert 'theassfoundation' in text and 'repositories' in text
-          assert 5000 < len(svg) < 95000
+          packed = gzip.compress(svg, mtime=0)
+          print('SVG bytes', len(svg), 'compressed', len(packed))
+          assert 5000 < len(svg) < 1000000 and len(packed) < 360000
           with open(os.environ['GITHUB_OUTPUT'], 'a') as out:
-              print('svg=' + base64.b64encode(svg).decode(), file=out)
+              print('svg=' + base64.b64encode(packed).decode(), file=out)
           PY
   publish:
     needs: render
@@ -51,9 +53,9 @@ jobs:
           CARD: ${{ needs.render.outputs.card }}
         run: |
           python3 - <<'PY'
-          import base64, json, os, subprocess
-          card = os.environ['CARD']
-          svg = base64.b64decode(card, validate=True)
+          import base64, gzip, json, os, subprocess
+          svg = gzip.decompress(base64.b64decode(os.environ['CARD'], validate=True))
+          card = base64.b64encode(svg).decode()
           assert svg and b'<svg' in svg and b'<script' not in svg.lower()
           url = 'repos/TheAssFoundation/ass-reconnect/contents/'
           files = json.loads(subprocess.check_output(['gh', 'api', url + '?ref=metrics']))
